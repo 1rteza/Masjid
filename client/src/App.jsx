@@ -18,11 +18,26 @@ function Controls({ center, picking, onPick }) {
   return null;
 }
 
+function Area({ onLoad }) {
+  const map = useMap();
+  async function load() {
+    if (map.getZoom() < 13) return; // too far out to load everything
+    const bbox = map.getBounds().toBBoxString();
+    const res = await fetch(`/api/mosques/area?bbox=${bbox}`);
+    if (res.ok && bbox === map.getBounds().toBBoxString()) onLoad(await res.json());
+  }
+  useMapEvents({ moveend: load });
+  useEffect(() => { load(); }, []);
+  return null;
+}
+
 export default function App() {
   const [lang, setLang] = useState('bn');
   const [me, setMe] = useState(null);
   const [mosques, setMosques] = useState([]);
+  const [area, setArea] = useState([]);
   const [selected, setSelected] = useState(null);
+  const pins = new Map([...area, ...(selected ? [selected] : [])].map((m) => [m._id, m]));
   const [tab, setTab] = useState('times');
   const [q, setQ] = useState('');
   const [mode, setMode] = useState(''); // '', 'add' or 'move'
@@ -81,6 +96,7 @@ export default function App() {
     if (!res.ok) return setError(true);
     const mosque = await res.json();
     setMosques((list) => [...list, mosque]);
+    setArea((list) => [...list, mosque]);
     select(mosque);
   }
 
@@ -97,12 +113,14 @@ export default function App() {
     const res = await fetch(`/api/mosques/${selected._id}`, { method: 'DELETE' });
     if (!res.ok) return setError(true);
     setMosques((list) => list.filter((m) => m._id !== selected._id));
+    setArea((list) => list.filter((m) => m._id !== selected._id));
     setSelected(null);
   }
 
   const update = (m) => {
     setSelected(m);
     setMosques((list) => list.map((x) => (x._id === m._id ? m : x)));
+    setArea((list) => list.map((x) => (x._id === m._id ? m : x)));
   };
 
   return (
@@ -121,10 +139,11 @@ export default function App() {
       )}
       <div className={mode ? 'mapbox picking' : 'mapbox'}>
         <MapContainer center={DHAKA} zoom={16} className="map">
+          <Area onLoad={setArea} />
           <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
           <Controls center={focus} picking={mode} onPick={pick} />
           {me && <CircleMarker center={me} radius={7} pathOptions={{ color: '#1d4ed8', fillOpacity: 1 }} />}
-          {mosques.map((m) => (
+          {[...pins.values()].map((m) => (
             <Marker key={m._id} position={pos(m)} icon={pin} eventHandlers={{ click: () => select(m) }}>
               <Tooltip direction="top">{m.name}</Tooltip>
             </Marker>

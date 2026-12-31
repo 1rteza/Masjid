@@ -14,13 +14,22 @@ const near = (lng, lat, max) => ({
   location: { $near: { $geometry: { type: 'Point', coordinates: [lng, lat] }, $maxDistance: max } },
 });
 
+// mosques inside the visible map, bbox = west,south,east,north
+app.get('/api/mosques/area', async (req, res) => {
+  const [w, s, e, n] = String(req.query.bbox).split(',').map(Number);
+  if (![w, s, e, n].every(Number.isFinite)) return res.sendStatus(400);
+  const area = { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] };
+  res.json(await Mosque.find({ location: { $geoWithin: { $geometry: area } }, deleted: { $ne: true } })
+    .select({ history: { $slice: -12 } }).limit(300));
+});
+
 // ?lat=&lng= for nearby, ?q= for name search
 app.get('/api/mosques', async (req, res) => {
   const { q, lat, lng } = req.query;
   const filter = q
     ? { name: { $regex: String(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } }
     : near(Number(lng), Number(lat), 5000);
-  res.json(await Mosque.find({ ...filter, deleted: { $ne: true } }).select({ history: { $slice: -12 } }).limit(50));
+  res.json(await Mosque.find({ ...filter, deleted: { $ne: true } }).select({ history: { $slice: -12 } }).limit(100));
 });
 
 app.post('/api/mosques', limit(5), async (req, res) => {
