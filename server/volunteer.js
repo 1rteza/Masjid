@@ -25,17 +25,12 @@ async function getUser(req) {
 
 async function notify(mosque, text) {
   for (const { email } of mosque.volunteers) {
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    const res = await fetch(process.env.MAIL_URL, {
       method: 'POST',
-      headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        sender: { name: 'Masjid', email: process.env.SENDER_EMAIL },
-        to: [{ email }],
-        subject: `New message for ${mosque.name}`,
-        textContent: text,
-      }),
+      body: JSON.stringify({ secret: process.env.MAIL_SECRET, to: email, subject: `New message for ${mosque.name}`, text }),
     });
-    if (!res.ok) console.error('Email failed', res.status, await res.text());
+    const result = await res.text();
+    if (result !== 'ok') console.error('Email failed', res.status, result.slice(0, 200));
   }
 }
 
