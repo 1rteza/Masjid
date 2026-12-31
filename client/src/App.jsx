@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Marker, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
-import Volunteer from './Volunteer.jsx';
-import pin from './pin.js';
 import TEXT from './text.js';
+import pin from './pin.js';
 import Times from './Times.jsx';
+import Volunteer from './Volunteer.jsx';
 
 const DHAKA = [23.8103, 90.4125];
 const pos = (m) => [m.location.coordinates[1], m.location.coordinates[0]];
+const isNew = (m) => Date.now() - parseInt(m._id.slice(0, 8), 16) * 1000 < 86400000;
 
-function Controls({ center, adding, onPick }) {
+function Controls({ center, picking, onPick }) {
   const map = useMap();
   useEffect(() => { map.setView(center, 16); }, [center, map]);
-  useMapEvents({ click: (e) => adding && onPick(e.latlng) });
+  useMapEvents({ click: (e) => picking && onPick(e.latlng) });
   return null;
 }
 
@@ -21,23 +22,17 @@ export default function App() {
   const [me, setMe] = useState(null);
   const [mosques, setMosques] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [tab, setTab] = useState('times');
   const [q, setQ] = useState('');
-  const [adding, setAdding] = useState(false);
-  const [moving, setMoving] = useState(false);
-  const [theme, setTheme] = useState(() =>
-    localStorage.getItem('theme') ||
-    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-
-  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
-
-  function toggleTheme() {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('theme', next);
-    setTheme(next);
-  }
+  const [mode, setMode] = useState(''); // '', 'add' or 'move'
   const [error, setError] = useState(false);
   const [focus, setFocus] = useState(DHAKA);
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme')
+    || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   const t = TEXT[lang];
+  const tr = (bn, en) => (lang === 'bn' ? bn : en);
+
+  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
 
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(({ coords }) => {
@@ -61,8 +56,15 @@ export default function App() {
     return () => ctrl.abort();
   }, [me, q]);
 
+  function toggleTheme() {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', next);
+    setTheme(next);
+  }
+
+  const select = (m) => { setSelected(m); setFocus(pos(m)); setTab('times'); setQ(''); };
+
   async function add({ lat, lng }) {
-    setAdding(false);
     const name = window.prompt(t.name)?.trim();
     if (!name) return;
     const post = (force) => fetch('/api/mosques', {
@@ -78,13 +80,15 @@ export default function App() {
     if (!res.ok) return setError(true);
     const mosque = await res.json();
     setMosques((list) => [...list, mosque]);
-    setSelected(mosque);
+    select(mosque);
   }
 
-  function moveMe({ lat, lng }) {
-    setMe([lat, lng]);
-    setFocus([lat, lng]);
-    setMoving(false);
+  function pick(point) {
+    setMode('');
+    if (mode === 'add') return add(point);
+    setMe([point.lat, point.lng]);
+    setFocus([point.lat, point.lng]);
+    setSelected(null); // show the nearest mosque to the new spot
   }
 
   async function remove() {
@@ -95,23 +99,28 @@ export default function App() {
     setSelected(null);
   }
 
-  const select = (m) => { setSelected(m); setFocus(pos(m)); };
-  const nearest = me && !q && mosques[0];
+  const update = (m) => {
+    setSelected(m);
+    setMosques((list) => list.map((x) => (x._id === m._id ? m : x)));
+  };
 
   return (
     <main>
       <header>
+        <button onClick={toggleTheme} aria-label="Change theme">{theme === 'dark' ? '☀️' : '🌙'}</button>
         <h1>{t.title}</h1>
-        <button className="plain" onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')}>{lang === 'bn' ? 'English' : 'বাংলা'}</button>
-        <button className="plain theme" onClick={toggleTheme} aria-label="Change theme">
-          {theme === 'dark' ? '☀️' : '🌙'}
-        </button>
+        <button onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')}>{lang === 'bn' ? 'EN' : 'বাং'}</button>
       </header>
       <input type="search" placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className={adding || moving ? 'picking' : ''}>
+      {q && (
+        <div className="results">
+          {mosques.map((m) => <button key={m._id} onClick={() => select(m)}>🕌 {m.name}</button>)}
+        </div>
+      )}
+      <div className={mode ? 'mapbox picking' : 'mapbox'}>
         <MapContainer center={DHAKA} zoom={16} className="map">
           <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
-          <Controls center={focus} adding={adding || moving} onPick={moving ? moveMe : add} />
+          <Controls center={focus} picking={mode} onPick={pick} />
           {me && <CircleMarker center={me} radius={7} pathOptions={{ color: '#1d4ed8', fillOpacity: 1 }} />}
           {mosques.map((m) => (
             <Marker key={m._id} position={pos(m)} icon={pin} eventHandlers={{ click: () => select(m) }}>
@@ -119,29 +128,28 @@ export default function App() {
             </Marker>
           ))}
         </MapContainer>
+        <div className="tools">
+          <button onClick={() => setMode(mode === 'move' ? '' : 'move')}>📍 {mode === 'move' ? t.cancel : t.move}</button>
+          <button onClick={() => setMode(mode === 'add' ? '' : 'add')}>＋ {mode === 'add' ? t.cancel : t.add}</button>
+        </div>
       </div>
-      {nearest && (
-        <button className="plain" onClick={() => select(nearest)}>
-          {t.nearest}: {nearest.name}, {Math.round(L.latLng(me).distanceTo(pos(nearest)))} {t.m}
-        </button>
-      )}
-      {q && mosques.map((m) => <button key={m._id} className="plain" onClick={() => select(m)}>{m.name}</button>)}
-      {!q && !mosques.length && !error && <p>{t.none}</p>}
+      {mode && <p>{mode === 'add' ? t.tap : t.tapMe}</p>}
       {error && <p role="alert">{t.fail}</p>}
-      <button className="plain" onClick={() => { setMoving(!moving); setAdding(false); }}>
-        {moving ? t.cancel : t.move}
-      </button>
-      {moving && <p>{t.tapMe}</p>}
-      <button onClick={() => { setAdding(!adding); setMoving(false); }}>{adding ? t.cancel : t.add}</button>
-      {adding && <p>{t.tap}</p>}
+      {!q && !mosques.length && !error && <p>{t.none}</p>}
       {selected && (
-        <Times key={selected._id} mosque={selected} t={t} lang={lang}
-          onSaved={(m) => { setSelected(m); setMosques((list) => list.map((x) => (x._id === m._id ? m : x))); }} />
+        <section key={selected._id}>
+          <h2>{selected.name}</h2>
+          {me && <small>{Math.round(L.latLng(me).distanceTo(pos(selected))).toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US')} {t.m}</small>}
+          <nav>
+            <button className={tab === 'times' ? 'on' : ''} onClick={() => setTab('times')}>{tr('জামাতের সময়', 'Jamaat times')}</button>
+            <button className={tab === 'messages' ? 'on' : ''} onClick={() => setTab('messages')}>{tr('বার্তা', 'Messages')}</button>
+          </nav>
+          {tab === 'times'
+            ? <Times mosque={selected} t={t} lang={lang} onSaved={update} />
+            : <Volunteer mosque={selected} lang={lang} />}
+          {isNew(selected) && <button className="plain" onClick={remove}>{t.remove}</button>}
+        </section>
       )}
-      {selected && Date.now() - parseInt(selected._id.slice(0, 8), 16) * 1000 < 86400000 && (
-        <button className="plain" onClick={remove}>{t.remove}</button>
-      )}
-      {selected && <Volunteer key={'v' + selected._id} mosque={selected} lang={lang} />}
     </main>
   );
 }

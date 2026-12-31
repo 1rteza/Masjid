@@ -22,6 +22,7 @@ export default function Times({ mosque, t, lang, onSaved }) {
   const [changes, setChanges] = useState({});
   const [status, setStatus] = useState('');
   const [now, setNow] = useState(new Date());
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 15000);
@@ -61,12 +62,12 @@ export default function Times({ mosque, t, lang, onSaved }) {
       onSaved(await res.json());
       setChanges({});
       setStatus('saved');
+      setEditing(false);
     } catch { setStatus('fail'); }
   }
 
   return (
-    <section>
-      <h2>{mosque.name}</h2>
+    <div>
       {next && (
         <div className="next">
           <span>{lang === 'bn' ? 'পরবর্তী জামাত' : 'Next Jamaat'}: {t[next.p]}</span>
@@ -87,11 +88,18 @@ export default function Times({ mosque, t, lang, onSaved }) {
               </small>
             )}
           </span>
+          {editing ? (
           <input type="time" value={changes[p] ?? mosque.times?.[p] ?? ''}
             onChange={(e) => { setChanges({ ...changes, [p]: e.target.value }); setStatus(''); }} />
+          ) : (
+            <b>{mosque.times?.[p] ? clock(mosque.times[p]) : '--'}</b>
+          )}
         </label>
       ))}
-      <button disabled={!Object.keys(changes).length} onClick={save}>{t.save}</button>
+      {editing && <button disabled={!Object.keys(changes).length} onClick={save}>{t.save}</button>}
+      <button className="ghost" onClick={() => { setEditing(!editing); setChanges({}); setStatus(''); }}>
+        {editing ? t.cancel : `✏️ ${tr('সময় পরিবর্তন করুন', 'Edit times')}`}
+      </button>
       <p role="status">{status && t[status]}</p>
       {history.some((h) => !h.undone) && (
         <button className="plain" onClick={() => act('undo', tr('শেষ পরিবর্তন বাতিল করবেন?', 'Undo the last change?'))}>
@@ -106,6 +114,6 @@ export default function Times({ mosque, t, lang, onSaved }) {
       {mosque.timesUpdatedAt && (
         <small>{t.updated}: {new Date(mosque.timesUpdatedAt).toLocaleString(locale)}</small>
       )}
-    </section>
+    </div>
   );
 }

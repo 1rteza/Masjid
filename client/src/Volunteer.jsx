@@ -53,14 +53,13 @@ export default function Volunteer({ mosque, lang }) {
   if (!info) return <p role="status">{status}</p>;
 
   return (
-    <section>
-      <h2>{tr('অভিযোগ বা পরামর্শ', 'Complaints or suggestions')}</h2>
+    <div>
       {info.count ? (
         <>
           <p>{tr('আপনার বার্তা একজন স্বেচ্ছাসেবকের কাছে যাবে, যিনি মসজিদ কর্তৃপক্ষের কেউ নাও হতে পারেন।',
             'Your message goes to a volunteer, who may not be from the mosque authority.')}</p>
           <textarea rows="4" maxLength="500" value={text} onChange={(e) => setText(e.target.value)}
-            style={{ width: '100%', boxSizing: 'border-box', font: 'inherit', borderRadius: 12, padding: 10 }} />
+            placeholder={tr('অভিযোগ বা পরামর্শ লিখুন', 'Write a complaint or suggestion')} />
           <button disabled={!text.trim()} onClick={send}>{tr('পাঠান', 'Send')}</button>
         </>
       ) : (
@@ -71,7 +70,7 @@ export default function Volunteer({ mosque, lang }) {
       {info.mine ? (
         <>
           <h2>{tr('বার্তাসমূহ', 'Messages')}</h2>
-          {messages.map((m) => <p key={m._id}>{m.text}<br /><small>{new Date(m.createdAt).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB')}</small></p>)}
+          {messages.map((m) => <article key={m._id}>{m.text}<small>{new Date(m.createdAt).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB')}</small></article>)}
           {!messages.length && <p>{tr('কোনো বার্তা নেই', 'No messages yet')}</p>}
           <small>{user?.email}</small>
           <button onClick={leave}>{tr('স্বেচ্ছাসেবক থেকে সরে যান', 'Stop volunteering')}</button>
@@ -79,6 +78,6 @@ export default function Volunteer({ mosque, lang }) {
       ) : (
         <button onClick={join}>{tr('এই মসজিদের স্বেচ্ছাসেবক হোন (Google)', 'Volunteer for this mosque (Google)')}</button>
       )}
-    </section>
+    </div>
   );
 }
