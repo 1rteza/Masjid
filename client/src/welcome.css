@@ -1,0 +1,10 @@
+.welcome { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 1.5rem; text-align: center; }
+.splash { color: #fff; background: radial-gradient(circle at 50% 35%, #14705a, #06302a 75%); animation: fade-out .4s 1.1s forwards; }
+.splash p { margin: .25rem; font-size: 1.4rem; }
+.splash .arabic { font-size: 2.6rem; color: #f0d58c; }
+.backdrop { background: #0008; animation: fade-in .4s; }
+.note { max-width: 22rem; padding: 1.5rem; background: var(--card); color: var(--ink); border-top: 4px solid var(--gold); border-radius: 1.5rem; }
+footer { margin-top: 2rem; text-align: center; font-size: .95rem; }
+footer a { color: var(--accent); font-weight: 600; }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Marker, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
+import Welcome from './Welcome.jsx';
 import TEXT from './text.js';
 import pin from './pin.js';
 import Times from './Times.jsx';
@@ -106,6 +107,7 @@ export default function App() {
 
   return (
     <main>
+      <Welcome />
       <header>
         <button onClick={toggleTheme} aria-label="Change theme">{theme === 'dark' ? '☀️' : '🌙'}</button>
         <h1>{t.title}</h1>
@@ -149,6 +151,10 @@ export default function App() {
           {isNew(selected) && <button className="plain" onClick={remove}>{t.remove}</button>}
         </section>
       )}
+      <footer>
+        Made with ❤️ by{' '}
+        <a href="https://1rteza-portfolio.netlify.app" target="_blank" rel="noreferrer">Muhammad Irteza</a>
+      </footer>
     </main>
   );
 }
