@@ -20,7 +20,7 @@ function nextJamaat(times, now) {
   return null;
 }
 
-export default function Times({ mosque, t, lang, onSaved }) {
+export default function Times({ mosque, t, lang, onSaved, tab }) {
   const [changes, setChanges] = useState({});
   const [status, setStatus] = useState('');
   const [now, setNow] = useState(new Date());
@@ -32,7 +32,7 @@ export default function Times({ mosque, t, lang, onSaved }) {
     if (!user) return setMine(false);
     const res = await fetch(`/api/mosques/${mosque._id}/volunteer`, { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
     setMine(res.ok && (await res.json()).mine);
-  }), []);
+  }), [tab]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 15000);

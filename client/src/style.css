@@ -42,3 +42,4 @@ nav button.on { background: var(--green); color: #fff; }
 .row input { width: 10rem; }
 article { margin-top: .5rem; padding: .75rem 1rem; text-align: left; border: 1px solid var(--line); border-radius: 1rem; overflow-wrap: anywhere; }
 article small { display: block; opacity: .65; }
+section { min-height: 40rem; }

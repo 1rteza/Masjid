@@ -51,6 +51,7 @@ export default function Volunteer({ mosque, lang }) {
     try {
       await call('/messages', { method: 'POST', body: JSON.stringify({ text }) });
       setText('');
+      await load();
       setStatus(tr('পাঠানো হয়েছে', 'Sent'));
     } catch { fail(); }
   }

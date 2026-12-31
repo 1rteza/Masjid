@@ -144,9 +144,8 @@ export default function App() {
             <button className={tab === 'times' ? 'on' : ''} onClick={() => setTab('times')}>{tr('জামাতের সময়', 'Jamaat times')}</button>
             <button className={tab === 'messages' ? 'on' : ''} onClick={() => setTab('messages')}>{tr('বার্তা', 'Messages')}</button>
           </nav>
-          {tab === 'times'
-            ? <Times mosque={selected} t={t} lang={lang} onSaved={update} />
-            : <Volunteer mosque={selected} lang={lang} />}
+          <div hidden={tab !== 'times'}><Times mosque={selected} t={t} lang={lang} onSaved={update} tab={tab} /></div>
+          <div hidden={tab !== 'messages'}><Volunteer mosque={selected} lang={lang} /></div>
           {isNew(selected) && <button className="plain" onClick={remove}>{t.remove}</button>}
         </section>
       )}
