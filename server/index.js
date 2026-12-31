@@ -19,7 +19,7 @@ app.get('/api/mosques', async (req, res) => {
   const filter = q
     ? { name: { $regex: String(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } }
     : near(Number(lng), Number(lat), 5000);
-  res.json(await Mosque.find({ ...filter, deleted: { $ne: true } }).select('-history').limit(50));
+  res.json(await Mosque.find({ ...filter, deleted: { $ne: true } }).select({ history: { $slice: -12 } }).limit(50));
 });
 
 app.post('/api/mosques', limit(5), async (req, res) => {
@@ -43,6 +43,7 @@ app.patch('/api/mosques/:id/times', limit(30), async (req, res) => {
     mosque.times[prayer] = to;
     mosque.history.push({ prayer, from, to, at });
     mosque.timesUpdatedAt = at;
+    mosque.reportedAt = undefined;
   }
   await mosque.save();
   res.json(mosque);
@@ -55,6 +56,32 @@ app.delete('/api/mosques/:id', limit(5), async (req, res) => {
   mosque.deleted = true;
   await mosque.save();
   res.sendStatus(204);
+});
+
+app.get('/api/health', (req, res) => res.send('ok'));
+
+app.post('/api/mosques/:id/undo', limit(10), async (req, res) => {
+  const mosque = await Mosque.findById(req.params.id);
+  if (!mosque) return res.sendStatus(404);
+  const last = mosque.history.findLast((h) => !h.undone);
+  if (last) {
+    const at = last.at.getTime();
+    for (const h of mosque.history) {
+      if (h.undone || h.at.getTime() !== at) continue;
+      mosque.times[h.prayer] = h.from;
+      h.undone = true;
+    }
+    mosque.timesUpdatedAt = new Date();
+    mosque.reportedAt = undefined;
+    await mosque.save();
+  }
+  res.json(mosque);
+});
+
+app.post('/api/mosques/:id/report', limit(5), async (req, res) => {
+  const mosque = await Mosque.findByIdAndUpdate(req.params.id, { reportedAt: new Date() }, { new: true });
+  if (!mosque) return res.sendStatus(404);
+  res.json(mosque);
 });
 
 app.use((err, req, res, next) => {

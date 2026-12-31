@@ -35,6 +35,23 @@ export default function Times({ mosque, t, lang, onSaved }) {
     ? `${num(Math.floor(next.minutes / 60))} ঘণ্টা ${num(next.minutes % 60)} মিনিট বাকি`
     : `in ${Math.floor(next.minutes / 60)} h ${next.minutes % 60} min`);
 
+  const tr = (bn, en) => (lang === 'bn' ? bn : en);
+  const clock = (v) => new Date(`2000-01-01T${v}`).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  const history = mosque.history ?? [];
+  // latest change to this prayer within the last 3 days
+  const recent = (p) => history.findLast((h) => h.prayer === p && !h.undone && now - new Date(h.at) < 3 * 86400000);
+
+  async function act(action, question) {
+    if (!window.confirm(question)) return;
+    try {
+      const res = await fetch(`/api/mosques/${mosque._id}/${action}`, { method: 'POST' });
+      if (!res.ok) throw new Error();
+      onSaved(await res.json());
+      setChanges({});
+      setStatus('saved');
+    } catch { setStatus('fail'); }
+  }
+
   async function save() {
     try {
       const res = await fetch(`/api/mosques/${mosque._id}/times`, {
@@ -57,15 +74,35 @@ export default function Times({ mosque, t, lang, onSaved }) {
           <span>{left}</span>
         </div>
       )}
+      {mosque.reportedAt && (
+        <p role="alert">⚠️ {tr('কেউ জানিয়েছেন এই সময় ভুল হতে পারে', 'Someone reported that a time may be wrong')}</p>
+      )}
       {PRAYERS.map((p) => (
         <label key={p} className={next?.p === p ? 'row active' : 'row'}>
-          {t[p]}
+          <span style={{ textAlign: 'left' }}>
+            {t[p]}
+            {recent(p)?.from && (
+              <small style={{ display: 'block', fontWeight: 400, opacity: 0.7 }}>
+                {tr('আগে ছিল', 'Was')} {clock(recent(p).from)}
+              </small>
+            )}
+          </span>
           <input type="time" value={changes[p] ?? mosque.times?.[p] ?? ''}
             onChange={(e) => { setChanges({ ...changes, [p]: e.target.value }); setStatus(''); }} />
         </label>
       ))}
       <button disabled={!Object.keys(changes).length} onClick={save}>{t.save}</button>
       <p role="status">{status && t[status]}</p>
+      {history.some((h) => !h.undone) && (
+        <button className="plain" onClick={() => act('undo', tr('শেষ পরিবর্তন বাতিল করবেন?', 'Undo the last change?'))}>
+          ↩ {tr('আগের অবস্থায় ফিরুন', 'Undo last change')}
+        </button>
+      )}
+      {mosque.timesUpdatedAt && !mosque.reportedAt && (
+        <button className="plain" onClick={() => act('report', tr('ভুল সময় রিপোর্ট করবেন?', 'Report a wrong time?'))}>
+          ⚠️ {tr('ভুল সময় জানান', 'Report wrong time')}
+        </button>
+      )}
       {mosque.timesUpdatedAt && (
         <small>{t.updated}: {new Date(mosque.timesUpdatedAt).toLocaleString(locale)}</small>
       )}
