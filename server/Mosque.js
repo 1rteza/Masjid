@@ -13,8 +13,9 @@ const schema = new mongoose.Schema({
   times,
   timesUpdatedAt: Date,
   reportedAt: Date,
+  volunteers: { type: [{ _id: false, uid: String, email: String }], select: false },
   deleted: { type: Boolean, default: false },
-    history: [{ _id: false, prayer: String, from: String, to: String, at: Date, undone: Boolean }],
+  history: [{ _id: false, prayer: String, from: String, to: String, at: Date, undone: Boolean }],
 });
 schema.index({ location: '2dsphere' });
 

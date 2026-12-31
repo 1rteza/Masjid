@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Marker, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
+import Volunteer from './Volunteer.jsx';
 import pin from './pin.js';
 import TEXT from './text.js';
 import Times from './Times.jsx';
@@ -140,6 +141,7 @@ export default function App() {
       {selected && Date.now() - parseInt(selected._id.slice(0, 8), 16) * 1000 < 86400000 && (
         <button className="plain" onClick={remove}>{t.remove}</button>
       )}
+      {selected && <Volunteer key={'v' + selected._id} mosque={selected} lang={lang} />}
     </main>
   );
 }

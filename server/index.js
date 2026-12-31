@@ -1,5 +1,6 @@
 import express from 'express';
 import { fileURLToPath } from 'url';
+import volunteer from './volunteer.js';
 import mongoose from 'mongoose';
 import rateLimit from 'express-rate-limit';
 import Mosque, { PRAYERS } from './Mosque.js';
@@ -83,6 +84,8 @@ app.post('/api/mosques/:id/report', limit(5), async (req, res) => {
   if (!mosque) return res.sendStatus(404);
   res.json(mosque);
 });
+
+app.use('/api/mosques/:id', volunteer);
 
 app.use((err, req, res, next) => {
   const bad = err.name === 'ValidationError' || err.name === 'CastError';
