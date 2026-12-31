@@ -33,9 +33,16 @@ app.post('/api/mosques', limit(5), async (req, res) => {
   res.status(201).json(await Mosque.create({ name, location: { coordinates: [lng, lat] } }));
 });
 
+const RANGE = {
+  fajr: ['03:45', '06:45'], dhuhr: ['12:00', '15:00'], asr: ['14:45', '18:00'],
+  maghrib: ['17:00', '19:15'], isha: ['18:30', '22:00'], jumuah: ['12:00', '14:30'],
+};
+
 app.patch('/api/mosques/:id/times', limit(30), async (req, res) => {
   const mosque = await Mosque.findById(req.params.id);
   if (!mosque) return res.sendStatus(404);
+  const wrong = PRAYERS.some((p) => req.body[p] && (req.body[p] < RANGE[p][0] || req.body[p] > RANGE[p][1]));
+  if (wrong) return res.status(400).json({ error: 'time out of range' });
   const at = new Date();
   for (const prayer of PRAYERS) {
     const to = req.body[prayer];
