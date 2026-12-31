@@ -77,4 +77,21 @@ router.get('/messages', async (req, res) => {
   res.json(await Message.find({ mosque: mosque._id }).sort('-createdAt').limit(30));
 });
 
+async function isVolunteer(req) {
+  const user = await getUser(req);
+  const mosque = user && await find(req.params.id);
+  return Boolean(mosque?.volunteers?.some((v) => v.uid === user.sub));
+}
+
+router.delete('/messages/:messageId', async (req, res) => {
+  if (!await isVolunteer(req)) return res.sendStatus(403);
+  await Message.deleteOne({ _id: req.params.messageId, mosque: req.params.id });
+  res.sendStatus(204);
+});
+
+router.delete('/report', async (req, res) => {
+  if (!await isVolunteer(req)) return res.sendStatus(403);
+  res.json(await Mosque.findByIdAndUpdate(req.params.id, { $unset: { reportedAt: 1 } }, { new: true }));
+});
+
 export default router;

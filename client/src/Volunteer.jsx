@@ -42,6 +42,11 @@ export default function Volunteer({ mosque, lang }) {
     try { await call('/volunteer', { method: 'DELETE' }); await load(); } catch { fail(); }
   }
 
+  async function erase(id) {
+    if (!window.confirm(tr('বার্তাটি মুছবেন?', 'Delete this message?'))) return;
+    try { await call(`/messages/${id}`, { method: 'DELETE' }); await load(); } catch { fail(); }
+  }
+
   async function send() {
     try {
       await call('/messages', { method: 'POST', body: JSON.stringify({ text }) });
@@ -70,7 +75,7 @@ export default function Volunteer({ mosque, lang }) {
       {info.mine ? (
         <>
           <h2>{tr('বার্তাসমূহ', 'Messages')}</h2>
-          {messages.map((m) => <article key={m._id}>{m.text}<small>{new Date(m.createdAt).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB')}</small></article>)}
+          {messages.map((m) => <article key={m._id}>{m.text}<small>{new Date(m.createdAt).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB')}</small><button className="plain" onClick={() => erase(m._id)}>{tr('মুছুন', 'Delete')}</button></article>)}
           {!messages.length && <p>{tr('কোনো বার্তা নেই', 'No messages yet')}</p>}
           <small>{user?.email}</small>
           <button onClick={leave}>{tr('স্বেচ্ছাসেবক থেকে সরে যান', 'Stop volunteering')}</button>

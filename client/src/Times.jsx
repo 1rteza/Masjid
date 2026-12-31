@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from './firebase.js';
 
 const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah'];
 
@@ -23,6 +25,14 @@ export default function Times({ mosque, t, lang, onSaved }) {
   const [status, setStatus] = useState('');
   const [now, setNow] = useState(new Date());
   const [editing, setEditing] = useState(false);
+  const [mine, setMine] = useState(false);
+  const hasTimes = PRAYERS.some((p) => mosque.times?.[p]);
+
+  useEffect(() => onAuthStateChanged(auth, async (user) => {
+    if (!user) return setMine(false);
+    const res = await fetch(`/api/mosques/${mosque._id}/volunteer`, { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
+    setMine(res.ok && (await res.json()).mine);
+  }), []);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 15000);
@@ -42,10 +52,11 @@ export default function Times({ mosque, t, lang, onSaved }) {
   // latest change to this prayer within the last 3 days
   const recent = (p) => history.findLast((h) => h.prayer === p && !h.undone && now - new Date(h.at) < 3 * 86400000);
 
-  async function act(action, question) {
+  async function act(action, question, options) {
     if (!window.confirm(question)) return;
     try {
-      const res = await fetch(`/api/mosques/${mosque._id}/${action}`, { method: 'POST' });
+      if (options.method === 'DELETE') options.headers = { Authorization: `Bearer ${await auth.currentUser.getIdToken()}` };
+      const res = await fetch(`/api/mosques/${mosque._id}/${action}`, options);
       if (!res.ok) throw new Error();
       onSaved(await res.json());
       setChanges({});
@@ -75,39 +86,44 @@ export default function Times({ mosque, t, lang, onSaved }) {
           <span>{left}</span>
         </div>
       )}
-      {mosque.reportedAt && (
+      {mosque.reportedAt && hasTimes && (
         <p role="alert">⚠️ {tr('কেউ জানিয়েছেন এই সময় ভুল হতে পারে', 'Someone reported that a time may be wrong')}</p>
       )}
+      {mine && mosque.reportedAt && (
+        <button className="ghost" onClick={() => act('report', tr('সময় ঠিক আছে?', 'Are the times correct?'),
+          { method: 'DELETE' })}>
+          ✓ {tr('সতর্কতা সরান', 'Clear warning')}
+        </button>
+      )}
       {PRAYERS.map((p) => (
-        <label key={p} className={next?.p === p ? 'row active' : 'row'}>
+        <div key={p} className={next?.p === p ? 'row active' : 'row'}>
           <span style={{ textAlign: 'left' }}>
             {t[p]}
             {recent(p)?.from && (
               <small style={{ display: 'block', fontWeight: 400, opacity: 0.7 }}>
-                {tr('আগে ছিল', 'Was')} {clock(recent(p).from)}
+                {tr('আগে ছিল', 'Was')} {clock(recent(p).from)}{' '}
+                <button type="button" style={{ width: 'auto', minHeight: 32, margin: 0, padding: '0 .6rem', fontSize: '.85rem' }} className="ghost" onClick={(e) => { e.preventDefault(); act('undo', tr('আগের সময়ে ফিরবেন?', 'Go back to the old time?'),
+                  { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prayer: p }) }); }}>
+                  ↩ {tr('ফেরান', 'Undo')}
+                </button>
               </small>
             )}
           </span>
           {editing ? (
-          <input type="time" value={changes[p] ?? mosque.times?.[p] ?? ''}
+          <input type="time" aria-label={t[p]} value={changes[p] ?? mosque.times?.[p] ?? ''}
             onChange={(e) => { setChanges({ ...changes, [p]: e.target.value }); setStatus(''); }} />
           ) : (
             <b>{mosque.times?.[p] ? clock(mosque.times[p]) : '--'}</b>
           )}
-        </label>
+        </div>
       ))}
       {editing && <button disabled={!Object.keys(changes).length} onClick={save}>{t.save}</button>}
       <button className="ghost" onClick={() => { setEditing(!editing); setChanges({}); setStatus(''); }}>
         {editing ? t.cancel : `✏️ ${tr('সময় পরিবর্তন করুন', 'Edit times')}`}
       </button>
       <p role="status">{status && t[status]}</p>
-      {history.some((h) => !h.undone) && (
-        <button className="plain" onClick={() => act('undo', tr('শেষ পরিবর্তন বাতিল করবেন?', 'Undo the last change?'))}>
-          ↩ {tr('আগের অবস্থায় ফিরুন', 'Undo last change')}
-        </button>
-      )}
-      {mosque.timesUpdatedAt && !mosque.reportedAt && (
-        <button className="plain" onClick={() => act('report', tr('ভুল সময় রিপোর্ট করবেন?', 'Report a wrong time?'))}>
+      {hasTimes && !mosque.reportedAt && (
+        <button className="plain" onClick={() => act('report', tr('ভুল সময় রিপোর্ট করবেন?', 'Report a wrong time?'), { method: 'POST' })}>
           ⚠️ {tr('ভুল সময় জানান', 'Report wrong time')}
         </button>
       )}

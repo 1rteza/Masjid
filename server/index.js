@@ -64,16 +64,11 @@ app.get('/api/health', (req, res) => res.send('ok'));
 app.post('/api/mosques/:id/undo', limit(10), async (req, res) => {
   const mosque = await Mosque.findById(req.params.id);
   if (!mosque) return res.sendStatus(404);
-  const last = mosque.history.findLast((h) => !h.undone);
+  const last = mosque.history.findLast((h) => !h.undone && h.prayer === req.body?.prayer);
   if (last) {
-    const at = last.at.getTime();
-    for (const h of mosque.history) {
-      if (h.undone || h.at.getTime() !== at) continue;
-      mosque.times[h.prayer] = h.from;
-      h.undone = true;
-    }
+    mosque.times[last.prayer] = last.from;
+    last.undone = true;
     mosque.timesUpdatedAt = new Date();
-    mosque.reportedAt = undefined;
     await mosque.save();
   }
   res.json(mosque);
