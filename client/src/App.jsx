@@ -18,9 +18,10 @@ function Controls({ center, picking, onPick }) {
   return null;
 }
 
-function Area({ onLoad }) {
+function Area({ onLoad, onZoom }) {
   const map = useMap();
   async function load() {
+    onZoom(map.getZoom());
     if (map.getZoom() < 13) return; // too far out to load everything
     const bbox = map.getBounds().toBBoxString();
     const res = await fetch(`/api/mosques/area?bbox=${bbox}`);
@@ -36,6 +37,7 @@ export default function App() {
   const [me, setMe] = useState(null);
   const [mosques, setMosques] = useState([]);
   const [area, setArea] = useState([]);
+  const [zoom, setZoom] = useState(16);
   const [selected, setSelected] = useState(null);
   const pins = new Map([...area, ...(selected ? [selected] : [])].map((m) => [m._id, m]));
   const [tab, setTab] = useState('times');
@@ -139,15 +141,27 @@ export default function App() {
       )}
       <div className={mode ? 'mapbox picking' : 'mapbox'}>
         <MapContainer center={DHAKA} zoom={16} className="map">
-          <Area onLoad={setArea} />
+          <Area onLoad={setArea} onZoom={setZoom} />
           <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
           <Controls center={focus} picking={mode} onPick={pick} />
           {me && <CircleMarker center={me} radius={7} pathOptions={{ color: '#1d4ed8', fillOpacity: 1 }} />}
-          {[...pins.values()].map((m) => (
-            <Marker key={m._id} position={pos(m)} icon={pin} eventHandlers={{ click: () => select(m) }}>
-              <Tooltip direction="top">{m.name}</Tooltip>
-            </Marker>
-          ))}
+          {[...pins.values()].map((m) => {
+            if (zoom >= 16 || m._id === selected?._id) {
+              return (
+                <Marker key={m._id} position={pos(m)} icon={pin} eventHandlers={{ click: () => select(m) }}>
+                  <Tooltip direction="top">{m.name}</Tooltip>
+                </Marker>
+              );
+            }
+            if (zoom < 14) return null;
+            return (
+              <CircleMarker key={m._id} center={pos(m)} radius={5} bubblingMouseEvents={false}
+                pathOptions={{ color: '#fff', weight: 1, fillColor: '#0b4a3b', fillOpacity: 1 }}
+                eventHandlers={{ click: () => select(m) }}>
+                <Tooltip>{m.name}</Tooltip>
+              </CircleMarker>
+            );
+          })}
         </MapContainer>
         <div className="tools">
           <button onClick={() => setMode(mode === 'move' ? '' : 'move')}>📍 {mode === 'move' ? t.cancel : t.move}</button>
