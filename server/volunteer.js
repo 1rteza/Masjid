@@ -23,6 +23,22 @@ async function getUser(req) {
   } catch { return null; }
 }
 
+async function notify(mosque, text) {
+  for (const { email } of mosque.volunteers) {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sender: { name: 'Masjid', email: process.env.SENDER_EMAIL },
+        to: [{ email }],
+        subject: `New message for ${mosque.name}`,
+        textContent: text,
+      }),
+    });
+    if (!res.ok) console.error('Email failed', res.status, await res.text());
+  }
+}
+
 const router = express.Router({ mergeParams: true });
 const limit = (max) => rateLimit({ windowMs: 60 * 60 * 1000, limit: max });
 const find = (id) => Mosque.findById(id).select('+volunteers');
@@ -54,6 +70,7 @@ router.post('/messages', limit(5), async (req, res) => {
   const mosque = await find(req.params.id);
   if (!mosque?.volunteers?.length) return res.sendStatus(409);
   await Message.create({ mosque: mosque._id, text: req.body.text });
+  notify(mosque, req.body.text).catch(console.error);
   res.sendStatus(201);
 });
 
