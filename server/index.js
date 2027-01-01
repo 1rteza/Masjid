@@ -47,11 +47,10 @@ app.post('/api/mosques', limit(5), async (req, res) => {
 app.patch('/api/mosques/:id/times', limit(30), async (req, res) => {
   const mosque = await Mosque.findById(req.params.id);
   if (!mosque) return res.sendStatus(404);
-  if (wrong) return res.status(400).json({ error: 'time out of range' });
   const at = new Date();
   for (const prayer of PRAYERS) {
     const to = req.body[prayer];
-    const from = mosque.times[prayer];
+    const from = mosque.times[prayer] ?? '';
     if (typeof to !== 'string' || to === from) continue;
     mosque.times[prayer] = to;
     mosque.history.push({ prayer, from, to, at });
@@ -60,7 +59,7 @@ app.patch('/api/mosques/:id/times', limit(30), async (req, res) => {
   }
   if (typeof req.body.jumuahHeld === 'boolean') {
     mosque.jumuahHeld = req.body.jumuahHeld;
-    mosque.timesUpdatedAt = new Date();
+    mosque.timesUpdatedAt = at;
   }
   await mosque.save();
   res.json(mosque);

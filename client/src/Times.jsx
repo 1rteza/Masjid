@@ -79,55 +79,39 @@ export default function Times({ mosque, t, lang, onSaved, tab }) {
 
   const label = (p) => {
     if (p === 'khutbah') return tr('খুতবা', 'Khutbah');
-    return p === 'jumuah' ? tr('জামাত', 'Jamaat') : t[p];
+    return t[p];
   };
 
   const row = (p) => (
-    <div key={p} className={next?.p === p ? 'row active' : 'row'}>
-      <span style={{ textAlign: 'left' }}>
-        {label(p)}
-        {recent(p)?.from && (
-          <small style={{ display: 'block', fontWeight: 400, opacity: 0.7 }}>
-            {tr('আগে ছিল', 'Was')} {clock(recent(p).from)}{' '}
-            <button type="button" style={{ width: 'auto', minHeight: 32, margin: 0, padding: '0 .6rem', fontSize: '.85rem' }} className="ghost" onClick={(e) => {
-              e.preventDefault(); act('undo', tr('আগের সময়ে ফিরবেন?', 'Go back to the old time?'),
-                { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prayer: p }) });
-            }}>
-              ↩ {tr('ফেরান', 'Undo')}
-            </button>
-          </small>
-        )}
-      </span>
-      {editing ? (
-        <input type="time" aria-label={label(p)} value={changes[p] ?? mosque.times?.[p] ?? ''}
-          onChange={(e) => { setChanges({ ...changes, [p]: e.target.value }); setStatus(''); }} />
-      ) : (
-        <b>{mosque.times?.[p] ? clock(mosque.times[p]) : '--'}</b>
-      )}
-    </div>
-  );
+        <div key={p} className={next?.p === p ? 'row active' : 'row'}>
+          <span style={{ textAlign: 'left' }}>
+            {label(p)}
+            {recent(p)?.from && (
+              <small style={{ display: 'block', fontWeight: 400, opacity: 0.7 }}>
+                {tr('আগে ছিল', 'Was')} {clock(recent(p).from)}{' '}
+                <button type="button" style={{ width: 'auto', minHeight: 32, margin: 0, padding: '0 .6rem', fontSize: '.85rem' }} className="ghost" onClick={(e) => { e.preventDefault(); act('undo', tr('আগের সময়ে ফিরবেন?', 'Go back to the old time?'),
+                  { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prayer: p }) }); }}>
+                  ↩ {tr('ফেরান', 'Undo')}
+                </button>
+              </small>
+            )}
+          </span>
+          {editing ? (
+          <input type="time" aria-label={label(p)} value={changes[p] ?? mosque.times?.[p] ?? ''}
+            onChange={(e) => { setChanges({ ...changes, [p]: e.target.value }); setStatus(''); }} />
+          ) : (
+            <b>{mosque.times?.[p] ? clock(mosque.times[p]) : p === 'jumuah' && held ? tr('হয়', 'Held') : '--'}</b>
+          )}
+        </div>
+      );
 
   const isFriday = now.getDay() === 5;
-  const held = changes.jumuahHeld ?? mosque.jumuahHeld;
-  const jumuah = (
-    <div className="jumuah">
-      <h3>{t.jumuah}</h3>
-      {editing ? (
-        <div className="row">
-          {tr('এখানে জুমা হয়?', 'Is Jumuah held here?')}
-          <select value={held === undefined || held === null ? '' : String(held)} aria-label={t.jumuah}
-            onChange={(e) => { if (e.target.value) setChanges({ ...changes, jumuahHeld: e.target.value === 'true' }); }}>
-            <option value="">{tr('জানা নেই', 'Not set')}</option>
-            <option value="true">{tr('হ্যাঁ', 'Yes')}</option>
-            <option value="false">{tr('না', 'No')}</option>
-          </select>
-        </div>
-      ) : (
-        <p>{held === true ? `✅ ${tr('এখানে জুমা হয়', 'Jumuah is held here')}`
-          : held === false ? `❌ ${tr('এখানে জুমা হয় না', 'Jumuah is not held here')}`
-            : tr('জুমা হয় কিনা জানা নেই', 'Not known if Jumuah is held here')}</p>
-      )}
-      {held !== false && ['khutbah', 'jumuah'].map(row)}
+  // a saved Jumuah time means Jumuah is held, unless someone has said no
+  const held = changes.jumuahHeld ?? mosque.jumuahHeld ?? (mosque.times?.jumuah ? true : undefined);
+  const jumuah = held !== false && (
+    <div key="jumuah-group">
+      {row('jumuah')}
+      {(editing || mosque.times?.khutbah) && <div style={{ paddingLeft: '1.5rem', fontSize: '.95rem' }}>{row('khutbah')}</div>}
     </div>
   );
 
@@ -135,7 +119,7 @@ export default function Times({ mosque, t, lang, onSaved, tab }) {
     <div>
       {mosque.jumuahHeld === false && (
         <p role="alert" style={{ margin: '0 0 .75rem', padding: '.75rem', borderRadius: 12, background: '#b3261e', color: '#fff', fontWeight: 600, fontSize: '1.1rem' }}>
-          {lang === 'bn' ? 'এই মসজিদে জুমার নামাজ হয় না' : 'Jumuah is not held at this mosque'}
+          {tr('এই মসজিদে জুমার নামাজ হয় না', 'Jumuah is not held at this mosque')}
         </p>
       )}
       {next && (
@@ -157,6 +141,17 @@ export default function Times({ mosque, t, lang, onSaved, tab }) {
       {isFriday && jumuah}
       {['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].filter((p) => !(isFriday && p === 'dhuhr' && held !== false && !editing)).map(row)}
       {!isFriday && jumuah}
+      {editing && (
+        <div className="row">
+          {tr('এখানে জুমা হয়?', 'Is Jumuah held here?')}
+          <select value={held === undefined ? '' : String(held)} aria-label={t.jumuah}
+            onChange={(e) => { if (e.target.value) setChanges({ ...changes, jumuahHeld: e.target.value === 'true' }); }}>
+            <option value="">{tr('জানা নেই', 'Not set')}</option>
+            <option value="true">{tr('হ্যাঁ', 'Yes')}</option>
+            <option value="false">{tr('না', 'No')}</option>
+          </select>
+        </div>
+      )}
       {editing && <button disabled={!Object.keys(changes).length} onClick={save}>{t.save}</button>}
       <button className="ghost" onClick={() => { setEditing(!editing); setChanges({}); setStatus(''); }}>
         {editing ? t.cancel : `✏️ ${tr('সময় পরিবর্তন করুন', 'Edit times')}`}
