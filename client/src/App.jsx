@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Marker, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import TEXT from './text.js';
@@ -31,6 +31,15 @@ function Area({ onLoad, onZoom }) {
   useMapEvents({ moveend: load });
   useEffect(() => { load(); }, []);
   return null;
+}
+
+class Safe extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <button onClick={() => window.location.reload()}>আবার চেষ্টা করুন · Try again</button>;
+  }
 }
 
 export default function App() {
@@ -180,10 +189,12 @@ export default function App() {
             <button className={tab === 'times' ? 'on' : ''} onClick={() => setTab('times')}>{tr('জামাতের সময়', 'Jamaat times')}</button>
             <button className={tab === 'messages' ? 'on' : ''} onClick={() => setTab('messages')}>{tr('বার্তা', 'Messages')}</button>
           </nav>
-          <Suspense fallback={<p>...</p>}>
-            <div hidden={tab !== 'times'}><Times mosque={selected} t={t} lang={lang} onSaved={update} tab={tab} /></div>
-            <div hidden={tab !== 'messages'}><Volunteer mosque={selected} lang={lang} /></div>
-          </Suspense>
+          <Safe>
+            <Suspense fallback={<p>...</p>}>
+              <div hidden={tab !== 'times'}><Times mosque={selected} t={t} lang={lang} onSaved={update} tab={tab} /></div>
+              <div hidden={tab !== 'messages'}><Volunteer mosque={selected} lang={lang} /></div>
+            </Suspense>
+          </Safe>
           {isNew(selected) && <button className="plain" onClick={remove}>{t.remove}</button>}
         </section>
       )}
