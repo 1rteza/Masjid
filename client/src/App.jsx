@@ -4,8 +4,8 @@ import L from 'leaflet';
 import Welcome from './Welcome.jsx';
 import TEXT from './text.js';
 import pin from './pin.js';
-import Times from './Times.jsx';
-import Volunteer from './Volunteer.jsx';
+const Times = lazy(() => import('./Times.jsx'));
+const Volunteer = lazy(() => import('./Volunteer.jsx'));
 
 const DHAKA = [23.8103, 90.4125];
 const pos = (m) => [m.location.coordinates[1], m.location.coordinates[0]];

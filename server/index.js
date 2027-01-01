@@ -3,9 +3,11 @@ import { fileURLToPath } from 'url';
 import volunteer from './volunteer.js';
 import mongoose from 'mongoose';
 import rateLimit from 'express-rate-limit';
+import compression from 'compression';
 import Mosque, { PRAYERS } from './Mosque.js';
 
 const app = express();
+app.use(compression());
 app.use(express.json({ limit: '10kb' }));
 app.set('trust proxy', 1);
 app.use(express.static(fileURLToPath(new URL('../client/dist', import.meta.url))));

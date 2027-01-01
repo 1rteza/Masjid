@@ -44,3 +44,6 @@ article { margin-top: .5rem; padding: .75rem 1rem; text-align: left; border: 1px
 article small { display: block; opacity: .65; }
 section { min-height: 40rem; }
 select { font: inherit; min-height: 40px; border-radius: 999px; padding: 0 .75rem; background: var(--card); color: var(--ink); }
+.sub { position: relative; padding-left: 1.75rem; font-size: .95rem; }
+.sub::before { content: ''; position: absolute; left: .75rem; top: -.4rem; width: .75rem; height: 1.8rem; border-left: 2px solid var(--gold); border-bottom: 2px solid var(--gold); border-radius: 0 0 0 6px; }
+.row:has(+ .sub) { border-bottom: 0; }

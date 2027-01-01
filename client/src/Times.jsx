@@ -50,7 +50,7 @@ export default function Times({ mosque, t, lang, onSaved, tab }) {
   const clock = (v) => new Date(`2000-01-01T${v}`).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
   const history = mosque.history ?? [];
   // latest change to this prayer within the last 3 days
-  const recent = (p) => history.findLast((h) => h.prayer === p && !h.undone && now - new Date(h.at) < 3 * 86400000);
+  const recent = (p) => [...history].reverse().find((h) => h.prayer === p && !h.undone && now - new Date(h.at) < 3 * 86400000);
 
   async function act(action, question, options) {
     if (!window.confirm(question)) return;
@@ -111,7 +111,7 @@ export default function Times({ mosque, t, lang, onSaved, tab }) {
   const jumuah = held !== false && (
     <div key="jumuah-group">
       {row('jumuah')}
-      {(editing || mosque.times?.khutbah) && <div style={{ paddingLeft: '1.5rem', fontSize: '.95rem' }}>{row('khutbah')}</div>}
+      {(editing || mosque.times?.khutbah) && <div className="sub">{row('khutbah')}</div>}
     </div>
   );
 
