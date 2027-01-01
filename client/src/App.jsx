@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Marker, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
-import Welcome from './Welcome.jsx';
 import TEXT from './text.js';
 import pin from './pin.js';
+import Welcome from './Welcome.jsx';
+
 const Times = lazy(() => import('./Times.jsx'));
 const Volunteer = lazy(() => import('./Volunteer.jsx'));
 
@@ -22,7 +23,7 @@ function Area({ onLoad, onZoom }) {
   const map = useMap();
   async function load() {
     onZoom(map.getZoom());
-    if (map.getZoom() < 13) return; // too far out to load everything
+    if (map.getZoom() < 13) return;
     const bbox = map.getBounds().toBBoxString();
     const res = await fetch(`/api/mosques/area?bbox=${bbox}`);
     if (res.ok && bbox === map.getBounds().toBBoxString()) onLoad(await res.json());
@@ -36,9 +37,9 @@ export default function App() {
   const [lang, setLang] = useState('bn');
   const [me, setMe] = useState(null);
   const [mosques, setMosques] = useState([]);
+  const [selected, setSelected] = useState(null);
   const [area, setArea] = useState([]);
   const [zoom, setZoom] = useState(16);
-  const [selected, setSelected] = useState(null);
   const pins = new Map([...area, ...(selected ? [selected] : [])].map((m) => [m._id, m]));
   const [tab, setTab] = useState('times');
   const [q, setQ] = useState('');
@@ -141,10 +142,10 @@ export default function App() {
       )}
       <div className={mode ? 'mapbox picking' : 'mapbox'}>
         <MapContainer center={DHAKA} zoom={16} className="map">
-          <Area onLoad={setArea} onZoom={setZoom} />
           <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
           <Controls center={focus} picking={mode} onPick={pick} />
           {me && <CircleMarker center={me} radius={7} pathOptions={{ color: '#1d4ed8', fillOpacity: 1 }} />}
+          <Area onLoad={setArea} onZoom={setZoom} />
           {[...pins.values()].map((m) => {
             if (zoom >= 16 || m._id === selected?._id) {
               return (
@@ -179,8 +180,10 @@ export default function App() {
             <button className={tab === 'times' ? 'on' : ''} onClick={() => setTab('times')}>{tr('জামাতের সময়', 'Jamaat times')}</button>
             <button className={tab === 'messages' ? 'on' : ''} onClick={() => setTab('messages')}>{tr('বার্তা', 'Messages')}</button>
           </nav>
-          <div hidden={tab !== 'times'}><Times mosque={selected} t={t} lang={lang} onSaved={update} tab={tab} /></div>
-          <div hidden={tab !== 'messages'}><Volunteer mosque={selected} lang={lang} /></div>
+          <Suspense fallback={<p>...</p>}>
+            <div hidden={tab !== 'times'}><Times mosque={selected} t={t} lang={lang} onSaved={update} tab={tab} /></div>
+            <div hidden={tab !== 'messages'}><Volunteer mosque={selected} lang={lang} /></div>
+          </Suspense>
           {isNew(selected) && <button className="plain" onClick={remove}>{t.remove}</button>}
         </section>
       )}
