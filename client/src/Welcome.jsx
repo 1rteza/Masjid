@@ -6,11 +6,20 @@ function wasSeen() {
 }
 
 export default function Welcome() {
-  const [step, setStep] = useState('salam');
+  const [step, setStep] = useState('wait');
 
+  // the salam lives in index.html; fade it once the app is ready
   useEffect(() => {
-    const id = setTimeout(() => setStep(wasSeen() ? 'done' : 'note'), 1500);
-    return () => clearTimeout(id);
+    const splash = document.getElementById('splash');
+    let remove;
+    const fade = setTimeout(() => {
+      if (splash) splash.style.opacity = '0';
+      remove = setTimeout(() => {
+        splash?.remove();
+        setStep(wasSeen() ? 'done' : 'note');
+      }, 400);
+    }, Math.max(0, 1100 - performance.now()));
+    return () => { clearTimeout(fade); clearTimeout(remove); };
   }, []);
 
   function close() {
@@ -18,18 +27,7 @@ export default function Welcome() {
     setStep('done');
   }
 
-  if (step === 'done') return null;
-
-  if (step === 'salam') {
-    return (
-      <div className="welcome splash">
-        <div>
-          <p className="arabic" dir="rtl" lang="ar">السَّلَامُ عَلَيْكُمْ</p>
-          <p>আসসালামু আলাইকুম</p>
-        </div>
-      </div>
-    );
-  }
+  if (step !== 'note') return null;
 
   return (
     <div className="welcome backdrop">
