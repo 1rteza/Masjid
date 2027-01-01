@@ -43,3 +43,6 @@ nav button.on { background: var(--green); color: #fff; }
 article { margin-top: .5rem; padding: .75rem 1rem; text-align: left; border: 1px solid var(--line); border-radius: 1rem; overflow-wrap: anywhere; }
 article small { display: block; opacity: .65; }
 section { min-height: 40rem; }
+.jumuah { margin: .75rem 0; padding: .5rem .75rem; border: 1px solid var(--gold); border-radius: 1rem; }
+.jumuah h3 { margin: 0; color: var(--accent); }
+select { font: inherit; min-height: 40px; border-radius: 999px; padding: 0 .75rem; background: var(--card); color: var(--ink); }
