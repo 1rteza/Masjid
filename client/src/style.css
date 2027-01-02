@@ -55,7 +55,7 @@ main > p[role='alert'] { border-color: #b3261e; background: #b3261e1f; }
 section p[role='alert'] { border-color: var(--gold); background: #c9a24a2e; }
 section p[role='status']:empty { display: none; }
 /* location status on the map */
-.locating { position: absolute; z-index: 1000; top: .5rem; left: 3.5rem; right: .5rem; padding: .5rem .75rem; text-align: center; font-size: .95rem; background: var(--card); color: var(--ink); border: 1px solid var(--gold); border-radius: 1rem; box-shadow: 0 2px 6px #0006; pointer-events: none; }
-.locating.wait { animation: pulse 1.2s ease-in-out infinite alternate; }
-.locating.fail { border-color: #b3261e; }
-@keyframes pulse { to { opacity: .6; } }
+.locating { position: absolute; z-index: 1000; top: .6rem; left: 3.5rem; right: .6rem; display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 52px; padding: .6rem .9rem; text-align: center; font-size: 1.05rem; font-weight: 600; background: var(--green); color: #fff; border: 2px solid var(--gold); border-radius: 1rem; box-shadow: 0 4px 12px #0008; pointer-events: none; }
+.locating.wait::before { content: ''; flex: none; width: 1.3rem; height: 1.3rem; border: 3px solid #ffffff55; border-top-color: #f0d58c; border-radius: 50%; animation: spin .8s linear infinite; }
+.locating.fail { background: #b3261e; border-color: #fff; }
+@keyframes spin { to { transform: rotate(360deg); } }
