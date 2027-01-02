@@ -4,6 +4,7 @@ import L from 'leaflet';
 import TEXT from './text.js';
 import pin from './pin.js';
 import Welcome from './Welcome.jsx';
+import { toast, ask, askName } from './popup.js';
 
 const Times = lazy(() => import('./Times.jsx'));
 const Volunteer = lazy(() => import('./Volunteer.jsx'));
@@ -93,23 +94,26 @@ export default function App() {
   const select = (m) => { setSelected(m); setFocus(pos(m)); setTab('times'); setQ(''); };
 
   async function add({ lat, lng }) {
-    const name = window.prompt(t.name)?.trim();
+    const name = await askName(t.name, lang);
     if (!name) return;
     const post = (force) => fetch('/api/mosques', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, lat, lng, force }),
     });
-    let res = await post(false);
-    if (res.status === 409) {
-      const { existing } = await res.json();
-      if (!window.confirm(t.dup.replace('{n}', existing))) return;
-      res = await post(true);
-    }
-    if (!res.ok) return setError(true);
-    const mosque = await res.json();
-    setMosques((list) => [...list, mosque]);
-    setArea((list) => [...list, mosque]);
-    select(mosque);
+    try {
+      let res = await post(false);
+      if (res.status === 409) {
+        const { existing } = await res.json();
+        if (!await ask(t.dup.replace('{n}', existing), lang)) return;
+        res = await post(true);
+      }
+      if (!res.ok) throw new Error();
+      const mosque = await res.json();
+      setMosques((list) => [...list, mosque]);
+      setArea((list) => [...list, mosque]);
+      select(mosque);
+      toast(tr('মসজিদ যোগ হয়েছে', 'Mosque added'));
+    } catch { toast(t.fail, 'error'); }
   }
 
   function pick(point) {
@@ -121,12 +125,15 @@ export default function App() {
   }
 
   async function remove() {
-    if (!window.confirm(t.confirm)) return;
-    const res = await fetch(`/api/mosques/${selected._id}`, { method: 'DELETE' });
-    if (!res.ok) return setError(true);
-    setMosques((list) => list.filter((m) => m._id !== selected._id));
-    setArea((list) => list.filter((m) => m._id !== selected._id));
-    setSelected(null);
+    if (!await ask(t.confirm, lang)) return;
+    try {
+      const res = await fetch(`/api/mosques/${selected._id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error();
+      setMosques((list) => list.filter((m) => m._id !== selected._id));
+      setArea((list) => list.filter((m) => m._id !== selected._id));
+      setSelected(null);
+      toast(tr('মসজিদ মুছে ফেলা হয়েছে', 'Mosque removed'));
+    } catch { toast(t.fail, 'error'); }
   }
 
   const update = (m) => {
@@ -181,6 +188,7 @@ export default function App() {
       {mode && <p>{mode === 'add' ? t.tap : t.tapMe}</p>}
       {error && <p role="alert">{t.fail}</p>}
       {!q && !mosques.length && !error && <p>{t.none}</p>}
+      {q && !mosques.length && !error && <p>{tr('এই নামে কোনো মসজিদ পাওয়া যায়নি', 'No mosque found with that name')}</p>}
       {selected && (
         <section key={selected._id}>
           <h2>{selected.name}</h2>

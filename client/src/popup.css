@@ -1,0 +1,6 @@
+.swal2-popup { font-family: 'Hind Siliguri', sans-serif; background: var(--card); color: var(--ink); border-top: 4px solid var(--gold); border-radius: 1.25rem; }
+.swal2-title { font-size: 1.2rem; color: var(--ink); }
+.swal2-actions { width: 100%; flex-wrap: nowrap; gap: .5rem; padding: 0 1rem; }
+.swal2-actions button.swal2-styled { flex: 1; margin: 0; border-radius: 999px; }
+.swal2-actions button.swal2-confirm { background: var(--green); }
+.swal2-input { color: var(--ink); background: var(--card); border-radius: 999px; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from './firebase.js';
+import { toast, ask } from './popup.js';
 
 const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah', 'khutbah'];
 
@@ -22,7 +23,6 @@ function nextJamaat(times, now, held) {
 
 export default function Times({ mosque, t, lang, onSaved, tab }) {
   const [changes, setChanges] = useState({});
-  const [status, setStatus] = useState('');
   const [now, setNow] = useState(new Date());
   const [editing, setEditing] = useState(false);
   const [mine, setMine] = useState(false);
@@ -53,15 +53,15 @@ export default function Times({ mosque, t, lang, onSaved, tab }) {
   const recent = (p) => [...history].reverse().find((h) => h.prayer === p && !h.undone && now - new Date(h.at) < 3 * 86400000);
 
   async function act(action, question, options) {
-    if (!window.confirm(question)) return;
+    if (!await ask(question, lang)) return;
     try {
       if (options.method === 'DELETE') options.headers = { Authorization: `Bearer ${await auth.currentUser.getIdToken()}` };
       const res = await fetch(`/api/mosques/${mosque._id}/${action}`, options);
       if (!res.ok) throw new Error();
       onSaved(await res.json());
       setChanges({});
-      setStatus('saved');
-    } catch { setStatus('fail'); }
+      toast(t.saved);
+    } catch { toast(t.fail, 'error'); }
   }
 
   async function save() {
@@ -72,9 +72,9 @@ export default function Times({ mosque, t, lang, onSaved, tab }) {
       if (!res.ok) throw new Error();
       onSaved(await res.json());
       setChanges({});
-      setStatus('saved');
+      toast(t.saved);
       setEditing(false);
-    } catch { setStatus('fail'); }
+    } catch { toast(t.fail, 'error'); }
   }
 
   const label = (p) => {
@@ -98,7 +98,7 @@ export default function Times({ mosque, t, lang, onSaved, tab }) {
           </span>
           {editing ? (
           <input type="time" aria-label={label(p)} value={changes[p] ?? mosque.times?.[p] ?? ''}
-            onChange={(e) => { setChanges({ ...changes, [p]: e.target.value }); setStatus(''); }} />
+            onChange={(e) => { setChanges({ ...changes, [p]: e.target.value }); }} />
           ) : (
             <b>{mosque.times?.[p] ? clock(mosque.times[p]) : p === 'jumuah' && held ? tr('হয়', 'Held') : '--'}</b>
           )}
@@ -153,10 +153,9 @@ export default function Times({ mosque, t, lang, onSaved, tab }) {
         </div>
       )}
       {editing && <button disabled={!Object.keys(changes).length} onClick={save}>{t.save}</button>}
-      <button className="ghost" onClick={() => { setEditing(!editing); setChanges({}); setStatus(''); }}>
+      <button className="ghost" onClick={() => { setEditing(!editing); setChanges({}); }}>
         {editing ? t.cancel : `✏️ ${tr('সময় পরিবর্তন করুন', 'Edit times')}`}
       </button>
-      <p role="status">{status && t[status]}</p>
       {hasTimes && !mosque.reportedAt && (
         <button className="plain" onClick={() => act('report', tr('ভুল সময় রিপোর্ট করবেন?', 'Report a wrong time?'), { method: 'POST' })}>
           ⚠️ {tr('ভুল সময় জানান', 'Report wrong time')}

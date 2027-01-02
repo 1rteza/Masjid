@@ -47,3 +47,10 @@ select { font: inherit; min-height: 40px; border-radius: 999px; padding: 0 .75re
 .sub { position: relative; padding-left: 1.75rem; font-size: .95rem; }
 .sub::before { content: ''; position: absolute; left: .75rem; top: -.4rem; width: .75rem; height: 1.8rem; border-left: 2px solid var(--gold); border-bottom: 2px solid var(--gold); border-radius: 0 0 0 6px; }
 .row:has(+ .sub) { border-bottom: 0; }
+/* message boxes */
+main > p, section p { margin: .75rem 0; padding: .75rem 1rem; text-align: center; border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 1rem; }
+main > p { background: var(--card); box-shadow: 0 2px 8px #0001; }
+section p { background: var(--paper); }
+main > p[role='alert'] { border-color: #b3261e; background: #b3261e1f; }
+section p[role='alert'] { border-color: var(--gold); background: #c9a24a2e; }
+section p[role='status']:empty { display: none; }

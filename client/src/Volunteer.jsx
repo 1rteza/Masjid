@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup } from 'firebase/auth';
 import { auth, google } from './firebase.js';
+import { toast, ask } from './popup.js';
 
 export default function Volunteer({ mosque, lang }) {
   const [user, setUser] = useState(null);
@@ -25,26 +26,35 @@ export default function Volunteer({ mosque, lang }) {
     setMessages(data.mine ? await (await call('/messages', {}, who)).json() : []);
   }
 
-  const fail = () => setStatus(tr('হয়নি। আবার চেষ্টা করুন।', 'That did not work. Try again.'));
+  const failText = tr('হয়নি। আবার চেষ্টা করুন।', 'That did not work. Try again.');
+  const fail = () => toast(failText, 'error');
 
-  useEffect(() => onAuthStateChanged(auth, (u) => { setUser(u); load(u).catch(fail); }), []);
+  useEffect(() => onAuthStateChanged(auth, (u) => { setUser(u); load(u).catch(() => setStatus(failText)); }), []);
 
   async function join() {
     try {
       const who = auth.currentUser ?? (await signInWithPopup(auth, google)).user;
       await call('/volunteer', { method: 'POST' }, who);
       await load(who);
-      setStatus('');
+      toast(tr('আপনি এখন স্বেচ্ছাসেবক', 'You are now a volunteer'));
     } catch { fail(); }
   }
 
   async function leave() {
-    try { await call('/volunteer', { method: 'DELETE' }); await load(); } catch { fail(); }
+    try {
+      await call('/volunteer', { method: 'DELETE' });
+      await load();
+      toast(tr('আপনি আর স্বেচ্ছাসেবক নন', 'You stopped volunteering'));
+    } catch { fail(); }
   }
 
   async function erase(id) {
-    if (!window.confirm(tr('বার্তাটি মুছবেন?', 'Delete this message?'))) return;
-    try { await call(`/messages/${id}`, { method: 'DELETE' }); await load(); } catch { fail(); }
+    if (!await ask(tr('বার্তাটি মুছবেন?', 'Delete this message?'), lang)) return;
+    try {
+      await call(`/messages/${id}`, { method: 'DELETE' });
+      await load();
+      toast(tr('বার্তা মুছে ফেলা হয়েছে', 'Message deleted'));
+    } catch { fail(); }
   }
 
   async function send() {
@@ -52,7 +62,7 @@ export default function Volunteer({ mosque, lang }) {
       await call('/messages', { method: 'POST', body: JSON.stringify({ text }) });
       setText('');
       await load();
-      setStatus(tr('পাঠানো হয়েছে', 'Sent'));
+      toast(tr('পাঠানো হয়েছে', 'Sent'));
     } catch { fail(); }
   }
 
