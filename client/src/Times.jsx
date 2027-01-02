@@ -107,7 +107,9 @@ export default function Times({ mosque, t, lang, onSaved, tab }) {
 
   const isFriday = now.getDay() === 5;
   // a saved Jumuah time means Jumuah is held, unless someone has said no
-  const held = changes.jumuahHeld ?? mosque.jumuahHeld ?? (mosque.times?.jumuah ? true : undefined);
+  const held = 'jumuahHeld' in changes
+    ? changes.jumuahHeld ?? undefined
+    : mosque.jumuahHeld ?? (mosque.times?.jumuah ? true : undefined);
   const jumuah = held !== false && (
     <div key="jumuah-group">
       {row('jumuah')}
@@ -145,7 +147,7 @@ export default function Times({ mosque, t, lang, onSaved, tab }) {
         <div className="row">
           {tr('এখানে জুমা হয়?', 'Is Jumuah held here?')}
           <select value={held === undefined ? '' : String(held)} aria-label={t.jumuah}
-            onChange={(e) => { if (e.target.value) setChanges({ ...changes, jumuahHeld: e.target.value === 'true' }); }}>
+            onChange={(e) => { setChanges({ ...changes, jumuahHeld: e.target.value ? e.target.value === 'true' : null }); }}>
             <option value="">{tr('জানা নেই', 'Not set')}</option>
             <option value="true">{tr('হ্যাঁ', 'Yes')}</option>
             <option value="false">{tr('না', 'No')}</option>

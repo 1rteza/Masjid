@@ -54,3 +54,8 @@ section p { background: var(--paper); }
 main > p[role='alert'] { border-color: #b3261e; background: #b3261e1f; }
 section p[role='alert'] { border-color: var(--gold); background: #c9a24a2e; }
 section p[role='status']:empty { display: none; }
+/* location status on the map */
+.locating { position: absolute; z-index: 1000; top: .5rem; left: 3.5rem; right: .5rem; padding: .5rem .75rem; text-align: center; font-size: .95rem; background: var(--card); color: var(--ink); border: 1px solid var(--gold); border-radius: 1rem; box-shadow: 0 2px 6px #0006; pointer-events: none; }
+.locating.wait { animation: pulse 1.2s ease-in-out infinite alternate; }
+.locating.fail { border-color: #b3261e; }
+@keyframes pulse { to { opacity: .6; } }

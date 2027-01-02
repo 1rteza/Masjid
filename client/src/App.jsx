@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Marker, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import TEXT from './text.js';
@@ -59,16 +59,20 @@ export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('theme')
     || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   const t = TEXT[lang];
+  const [locating, setLocating] = useState(navigator.geolocation ? 'wait' : 'fail');
+  const manual = useRef(''); // 'move' or 'select' once the user has chosen a place
   const tr = (bn, en) => (lang === 'bn' ? bn : en);
 
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
 
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(({ coords }) => {
+      setLocating('');
+      if (manual.current === 'move') return;
       const here = [coords.latitude, coords.longitude];
       setMe(here);
-      setFocus(here);
-    });
+      if (!manual.current) setFocus(here);
+    }, () => setLocating(manual.current ? '' : 'fail'), { timeout: 15000, maximumAge: 60000 });
   }, []);
 
   useEffect(() => {
@@ -91,7 +95,7 @@ export default function App() {
     setTheme(next);
   }
 
-  const select = (m) => { setSelected(m); setFocus(pos(m)); setTab('times'); setQ(''); };
+  const select = (m) => { manual.current ||= 'select'; setSelected(m); setFocus(pos(m)); setTab('times'); setQ(''); };
 
   async function add({ lat, lng }) {
     const name = await askName(t.name, lang);
@@ -119,6 +123,8 @@ export default function App() {
   function pick(point) {
     setMode('');
     if (mode === 'add') return add(point);
+    manual.current = 'move';
+    setLocating('');
     setMe([point.lat, point.lng]);
     setFocus([point.lat, point.lng]);
     setSelected(null); // show the nearest mosque to the new spot
@@ -180,6 +186,13 @@ export default function App() {
             );
           })}
         </MapContainer>
+        {locating && (
+          <div className={`locating ${locating}`} role="status">
+            {locating === 'wait'
+              ? tr('আপনার অবস্থান খোঁজা হচ্ছে…', 'Finding your location…')
+              : tr('অবস্থান পাওয়া যায়নি। 📍 বোতাম চেপে জায়গা বেছে নিন।', 'Could not find you. Use 📍 to set your place.')}
+          </div>
+        )}
         <div className="tools">
           <button onClick={() => setMode(mode === 'move' ? '' : 'move')}>📍 {mode === 'move' ? t.cancel : t.move}</button>
           <button onClick={() => setMode(mode === 'add' ? '' : 'add')}>＋ {mode === 'add' ? t.cancel : t.add}</button>

@@ -59,8 +59,9 @@ app.patch('/api/mosques/:id/times', limit(30), async (req, res) => {
     mosque.timesUpdatedAt = at;
     mosque.reportedAt = undefined;
   }
-  if (typeof req.body.jumuahHeld === 'boolean') {
-    mosque.jumuahHeld = req.body.jumuahHeld;
+  const held = req.body.jumuahHeld; // true, false, or null for "not set"
+  if ((typeof held === 'boolean' || held === null) && (held ?? undefined) !== mosque.jumuahHeld) {
+    mosque.jumuahHeld = held ?? undefined;
     mosque.timesUpdatedAt = at;
   }
   await mosque.save();
